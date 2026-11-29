@@ -1,6 +1,6 @@
 /*! Water Heater Card — animated water-heater card for Home Assistant · MIT · github.com/stathisktm/water-heater-card */
 
-const WH_VERSION = "2.1.0";
+const WH_VERSION = "2.1.1";
 
 const WH_DEFAULTS = {
   title: "Θερμοσίφωνο",
@@ -109,14 +109,14 @@ class WaterHeaterCard extends HTMLElement {
         :host { display: block; }
         ha-card {
           display: block; position: relative; overflow: hidden;
-          border-radius: 20px; padding: 12px 14px 10px; color: #fff; cursor: pointer; user-select: none;
-          box-shadow: 0 6px 20px rgba(0,0,0,.3);
+          border-radius: var(--ha-card-border-radius, 20px); padding: 12px 14px 10px; color: #fff; cursor: pointer; user-select: none;
+          box-shadow: var(--ha-card-box-shadow, 0 6px 20px rgba(0,0,0,.3));
           transition: transform .25s ease, box-shadow .25s ease;
           -webkit-tap-highlight-color: transparent;
         }
         ha-card:hover { box-shadow: 0 8px 25px rgba(0,0,0,.4); }
         ha-card:active { transform: scale(.985); }
-        .bg { position: absolute; inset: 0; z-index: 0; background: rgba(0,0,0,.4); transition: opacity .6s ease; }
+        .bg { position: absolute; inset: 0; z-index: 0; background: var(--wh-off-background, transparent); transition: opacity .6s ease; }
         .bg.on { opacity: 0; }
         .bg-on { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .6s ease, background .6s ease; }
         .bg-on.on { opacity: 1; }
