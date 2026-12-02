@@ -1,6 +1,6 @@
 /*! Water Heater Card — animated water-heater card for Home Assistant · MIT · github.com/stathisktm/water-heater-card */
 
-const WH_VERSION = "2.1.1";
+const WH_VERSION = "2.2.0";
 
 const WH_DEFAULTS = {
   title: "Θερμοσίφωνο",
@@ -196,11 +196,61 @@ class WaterHeaterCard extends HTMLElement {
         .graph .empty { font-size: 9px; opacity: .6; position: absolute; inset: 0; display: grid; place-items: center; }
 
         .warning { font-size: 11px; opacity: .85; margin-top: 6px; }
+
+        /* 2.2 — ring gauge */
+        .left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+        .ring { position: relative; width: 92px; height: 92px; flex: none; }
+        .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+        .ring .trk { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 7; }
+        .ring .arc { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 0 4px rgba(255,255,255,.35)); }
+        .ring .tick { stroke: rgba(255,255,255,.85); stroke-width: 2; }
+        .ring .tip { fill: #fff; opacity: 0; }
+        .heating .ring .tip { opacity: 1; animation: wh-tip 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        @keyframes wh-tip { 50% { transform: scale(1.8); opacity: .45; } }
+        .ring .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .ring .temp { font-size: 25px; letter-spacing: -.8px; }
+        .ring .temp small { font-size: 11px; }
+        .ring .goal { font-size: 9.5px; opacity: .8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .info { min-width: 0; }
+        .info .rate { margin-top: 0; font-size: 12px; font-weight: 600; }
+
+        /* 2.2 — metallic tank, waves, glowing element */
+        .tank { width: 52px; height: 96px; border-radius: 26px; border: 0;
+          background: linear-gradient(90deg, rgba(255,255,255,.10), rgba(255,255,255,.22) 35%, rgba(255,255,255,.08) 70%, rgba(255,255,255,.18));
+          box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 -6px 14px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.25); }
+        .tank::after { content: ""; position: absolute; top: 8px; bottom: 8px; left: 8px; width: 6px; border-radius: 4px; z-index: 3;
+          background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.08)); pointer-events: none; }
+        .water::before { display: none; }
+        .wave { position: absolute; left: 0; top: -9px; width: 200%; height: 10px; background-repeat: repeat-x; background-size: 50% 100%; animation: wh-roll 3.4s linear infinite; }
+        .wave.w2 { top: -7px; opacity: .55; animation-duration: 5.2s; animation-direction: reverse; }
+        @keyframes wh-roll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        .heating .wave { animation-duration: 1.7s; } .heating .wave.w2 { animation-duration: 2.6s; }
+        .coil { position: absolute; left: 7px; right: 7px; bottom: 6px; height: 12px; z-index: 2; }
+        .coil path { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: stroke .6s; }
+        .on .coil path { stroke: #ff7a2e; filter: drop-shadow(0 0 3px #ff5a00) drop-shadow(0 0 7px #ff8c00); animation: wh-coil 1.6s ease-in-out infinite; }
+        @keyframes wh-coil { 50% { stroke: #ffd36b; } }
+        .tank-wrap { padding-top: 16px; }
+
+        /* 2.2 — living background */
+        .bg-on.on { background-size: 220% 220% !important; animation: wh-heat 9s ease-in-out infinite; }
+        @keyframes wh-heat { 0%,100% { background-position: 0% 30%; } 50% { background-position: 100% 70%; } }
+        .glow { position: absolute; z-index: 0; width: 220px; height: 220px; right: -60px; top: -70px; border-radius: 50%; pointer-events: none;
+          background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 65%); opacity: 0; transition: opacity .6s; }
+        .glow.on { opacity: 1; animation: wh-breathe 4s ease-in-out infinite; }
+        @keyframes wh-breathe { 50% { transform: scale(1.12); opacity: .6; } }
+        .sweep { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; border-radius: inherit; display: none; }
+        .sweep::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 35%; left: -50%;
+          background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0)); transform: skewX(-18deg); animation: wh-sweep 6s ease-in-out infinite; }
+        .sweep.on { display: block; }
+        @keyframes wh-sweep { 0%, 70% { left: -50%; } 100% { left: 130%; } }
+        @media (prefers-reduced-motion: reduce) { .wave, .coil path, .bg-on.on, .glow, .sweep::before, .ring .tip { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { .bubble, .water::before, .steam i, .pulse-ring { animation: none !important; } }
       </style>
       <ha-card id="card">
         <div class="bg" id="bgOff"></div>
         <div class="bg-on" id="bgOn"></div>
+        <div class="glow" id="glow"></div>
+        <div class="sweep" id="sweep"></div>
         <div class="content" id="content">
           <div class="header">
             <div class="icon-wrap"><div class="pulse-ring"></div><ha-icon id="icon"></ha-icon></div>
@@ -212,19 +262,31 @@ class WaterHeaterCard extends HTMLElement {
           </div>
 
           <div class="main">
-            <div>
-              <div class="temp" id="temp">--<small>°C</small></div>
+            <div class="left">
+             <div class="ring" id="ring">
+              <svg viewBox="0 0 100 100">
+                <defs><linearGradient id="whRing" x1="0" y1="1" x2="1" y2="0"><stop offset="0" id="rg0"/><stop offset=".55" id="rg1"/><stop offset="1" id="rg2"/></linearGradient></defs>
+                <circle class="trk" cx="50" cy="50" r="42"/>
+                <circle class="arc" id="arc" cx="50" cy="50" r="42" stroke="url(#whRing)" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+                <line class="tick" id="tickMid" x1="50" y1="3" x2="50" y2="11"/>
+                <circle class="tip" id="tip" r="3.2" cx="92" cy="50"/>
+              </svg>
+              <div class="center"><div class="temp" id="temp">--<small>°C</small></div><div class="goal" id="goal"></div></div>
+             </div>
+             <div class="info">
               <div class="rate" id="rate"></div>
               <div class="chips">
                 <span class="chip hidden" id="onFor"><ha-icon icon="mdi:timer-outline"></ha-icon><span></span></span>
                 <span class="chip hidden" id="eta"><ha-icon icon="mdi:flag-checkered"></ha-icon><span></span></span>
                 <span class="chip hidden" id="watts"><ha-icon icon="mdi:flash"></ha-icon><span></span></span>
               </div>
+             </div>
             </div>
             <div class="tank-wrap" id="tankWrap">
               <div class="steam"><i></i><i></i><i></i></div>
               <div class="tank" id="tank">
-                <div class="water" id="water"></div>
+                <div class="water" id="water"><div class="wave" id="wave1"></div><div class="wave w2" id="wave2"></div></div>
+                <svg class="coil" viewBox="0 0 38 12" preserveAspectRatio="none"><path d="M1,10 Q4.5,0 8,6 T15,6 T22,6 T29,6 T37,10"/></svg>
                 <div class="bubble b1"></div><div class="bubble b2"></div><div class="bubble b3"></div><div class="bubble b4"></div>
                 <div class="mark" id="markHigh"><span></span></div>
                 <div class="mark" id="markMid"><span></span></div>
@@ -332,6 +394,27 @@ class WaterHeaterCard extends HTMLElement {
     $("tank").style.setProperty("--wh-water", whLighten(color, isOn ? 0.45 : 0.15));
     $("tank").style.setProperty("--wh-water-dark", isOn ? whLighten(color, 0.15) : whDarken(color, 0.2));
     $("tank").style.setProperty("--wh-level", `${(level / 100) * 72}px`);
+    // 2.2 ring: fill toward the switch-off (or high) target, tick at the middle limit
+    const goal = this._offTemp() ?? high;
+    const frac = has ? Math.max(0, Math.min(1, t / Math.max(goal, 1))) : 0;
+    const C = 263.9;
+    $("arc").style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
+    const ang = frac * 2 * Math.PI;
+    $("tip").setAttribute("cx", (50 + 42 * Math.cos(ang)).toFixed(1));
+    $("tip").setAttribute("cy", (50 + 42 * Math.sin(ang)).toFixed(1));
+    const ma = Math.min(1, mid / Math.max(goal, 1)) * 2 * Math.PI;
+    const tk = $("tickMid");
+    tk.setAttribute("x1", (50 + 38 * Math.cos(ma)).toFixed(1)); tk.setAttribute("y1", (50 + 38 * Math.sin(ma)).toFixed(1));
+    tk.setAttribute("x2", (50 + 46 * Math.cos(ma)).toFixed(1)); tk.setAttribute("y2", (50 + 46 * Math.sin(ma)).toFixed(1));
+    $("rg0").setAttribute("stop-color", whLighten(color, isOn ? 0.75 : 0.35));
+    $("rg1").setAttribute("stop-color", whLighten(color, isOn ? 0.55 : 0.2));
+    $("rg2").setAttribute("stop-color", whLighten(color, isOn ? 0.4 : 0.1));
+    $("goal").textContent = has && t >= goal ? "✓ έτοιμο" : `→ ${Math.round(goal)}°`;
+    const waveSvg = (fill) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'><path d='M0,5 C10,0 20,0 30,5 C40,10 50,10 60,5 L60,10 L0,10 Z' fill='${fill}'/></svg>`)}")`;
+    $("wave1").style.backgroundImage = waveSvg(whLighten(color, isOn ? 0.45 : 0.15));
+    $("wave2").style.backgroundImage = waveSvg("#ffffff");
+    $("glow").classList.toggle("on", isOn);
+    $("sweep").classList.toggle("on", ready);
     const mark = (el, value) => { el.style.bottom = `${(value / max) * 100}%`; el.firstElementChild.textContent = `${value}°`; };
     mark($("markHigh"), high);
     mark($("markMid"), mid);
@@ -467,7 +550,7 @@ class WaterHeaterCard extends HTMLElement {
     graph.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Θερμοκρασία ${hours} ωρών">
         <defs><linearGradient id="whg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-        ${line(high, high)}${line(mid, mid)}${off !== null && off !== high ? line(off, `⏻ ${Math.round(off)}`, true) : ""}
+        ${line(high, high)}${line(mid, mid)}${off !== null && off !== high ? line(off, `σβήνει ${Math.round(off)}`, true) : ""}
         <path d="${area}" fill="url(#whg)" stroke="none"/>
         <path d="${d}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       </svg>`;
