@@ -1,6 +1,6 @@
 /*! Water Heater Card — animated water-heater card for Home Assistant · MIT · github.com/stathisktm/water-heater-card */
 
-const WH_VERSION = "2.2.0";
+const WH_VERSION = "2.3.0";
 
 const WH_DEFAULTS = {
   title: "Θερμοσίφωνο",
@@ -116,6 +116,12 @@ class WaterHeaterCard extends HTMLElement {
         }
         ha-card:hover { box-shadow: 0 8px 25px rgba(0,0,0,.4); }
         ha-card:active { transform: scale(.985); }
+        /* hold_toggle: progress bar while holding + "hold" hint on a plain tap */
+        .htbar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; z-index: 9; pointer-events: none; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, rgba(255,255,255,.5), #fff); }
+        ha-card.charging .htbar { width: 100%; transition: width var(--hms, 900ms) linear; }
+        ha-card.charging { transform: scale(.975); }
+        .hthint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9; pointer-events: none; padding: 4px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+        .hthint.show { opacity: 1; }
         .bg { position: absolute; inset: 0; z-index: 0; background: var(--wh-off-background, transparent); transition: opacity .6s ease; }
         .bg.on { opacity: 0; }
         .bg-on { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .6s ease, background .6s ease; }
@@ -247,6 +253,7 @@ class WaterHeaterCard extends HTMLElement {
         @media (prefers-reduced-motion: reduce) { .bubble, .water::before, .steam i, .pulse-ring { animation: none !important; } }
       </style>
       <ha-card id="card">
+        <div class="htbar"></div><div class="hthint" id="hthint">Κράτα πατημένο για άναμμα / σβήσιμο</div>
         <div class="bg" id="bgOff"></div>
         <div class="bg-on" id="bgOn"></div>
         <div class="glow" id="glow"></div>
@@ -301,13 +308,27 @@ class WaterHeaterCard extends HTMLElement {
     `;
     const card = this.shadowRoot.getElementById("card");
     // Tap = toggle (as always); hold = details.
+    // hold_toggle (optional): a plain tap never switches; holding ~hold_ms does (safety).
     card.addEventListener("pointerdown", () => {
       this._held = false;
+      if (this._config.hold_toggle) {
+        const ms = Math.max(300, Number(this._config.hold_ms) || 900);
+        card.style.setProperty("--hms", ms + "ms");
+        card.classList.add("charging");
+        this._holdTimer = setTimeout(() => { this._held = true; card.classList.remove("charging"); this._toggle(); }, ms);
+        return;
+      }
       this._holdTimer = setTimeout(() => { this._held = true; this._moreInfo(); }, 550);
     });
-    ["pointerup", "pointerleave", "pointercancel"].forEach((e) => card.addEventListener(e, () => clearTimeout(this._holdTimer)));
+    ["pointerup", "pointerleave", "pointercancel"].forEach((e) => card.addEventListener(e, () => { clearTimeout(this._holdTimer); card.classList.remove("charging"); }));
     card.addEventListener("click", (ev) => {
       if (this._held) return;
+      if (this._config.hold_toggle) {
+        if (this._config.tap_toggle === false && !ev.composedPath().some((n) => n.id === "power")) return this._moreInfo();
+        const h = this.shadowRoot.getElementById("hthint");
+        h.classList.add("show"); clearTimeout(this._hintT); this._hintT = setTimeout(() => h.classList.remove("show"), 1600);
+        return;
+      }
       if (ev.composedPath().some((n) => n.id === "power")) return this._toggle();
       if (this._config.tap_toggle === false) return this._moreInfo();
       this._toggle();
@@ -566,6 +587,7 @@ const WH_LABELS = {
   entity_power: "Κατανάλωση (προαιρετικό)", entity_off_temp: "Θερμοκρασία απενεργοποίησης — αντίστροφη μέτρηση (προαιρετικό)", temp_mid: "Μεσαίο όριο (°C)", temp_high: "Υψηλό όριο / έτοιμο (°C)",
   temp_max: "Πάνω όριο δοχείου (°C)", theme: "Θέμα", show_graph: "Γράφημα θερμοκρασίας", graph_hours: "Ώρες γραφήματος",
   tap_toggle: "Πάτημα = άναμμα/σβήσιμο",
+  hold_toggle: "Άναμμα/σβήσιμο μόνο με κράτημα (ασφάλεια)", hold_ms: "Διάρκεια κρατήματος",
 };
 
 class WaterHeaterCardEditor extends HTMLElement {
@@ -598,6 +620,10 @@ class WaterHeaterCardEditor extends HTMLElement {
         { name: "show_graph", selector: { boolean: {} } },
         { name: "graph_hours", selector: { number: { min: 1, max: 48, mode: "box", unit_of_measurement: "h" } } },
         { name: "tap_toggle", selector: { boolean: {} } },
+      ] },
+      { type: "grid", name: "", schema: [
+        { name: "hold_toggle", selector: { boolean: {} } },
+        { name: "hold_ms", selector: { number: { min: 300, max: 5000, step: 100, mode: "box", unit_of_measurement: "ms" } } },
       ] },
       { name: "theme", selector: { select: { mode: "dropdown", options: [{ value: "default", label: "Default" }, ...themes.map((t) => ({ value: t, label: t }))] } } },
     ];
